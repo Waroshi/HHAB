@@ -45,9 +45,9 @@ export default function SideMenu({ onClose }) {
                         enterFrom="translate-x-full motion-reduce:translate-x-0"
                         enterTo="translate-x-0"
                     >
-                        <DialogPanel className="flex h-dvh w-[90vw] max-w-[360px] flex-col overflow-hidden rounded-l-2xl border-l border-neutral-200 bg-neutral-50 text-neutral-900 shadow-xl dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100">
-                            <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
-                                <DialogTitle className="text-lg font-bold">
+                        <DialogPanel className="flex h-dvh w-[90vw] max-w-[360px] flex-col overflow-hidden rounded-l-2xl border-l border-sand bg-ivory text-ink shadow-xl dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100">
+                            <div className="flex shrink-0 items-center justify-between border-b border-brand-800 bg-brand-700 px-4 py-3 text-white dark:border-neutral-800 dark:bg-brand-800">
+                                <DialogTitle className="font-serif text-lg font-bold">
                                     メニュー
                                 </DialogTitle>
                                 <button
@@ -55,7 +55,7 @@ export default function SideMenu({ onClose }) {
                                     type="button"
                                     onClick={onClose}
                                     aria-label="メニューを閉じる"
-                                    className="flex size-11 items-center justify-center rounded-xl text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:focus-visible:ring-brand-300"
+                                    className="flex size-11 items-center justify-center rounded-xl text-white hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apricot dark:text-neutral-300 dark:hover:bg-neutral-800 dark:focus-visible:ring-brand-300"
                                 >
                                     <svg aria-hidden="true" className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                         <path d="m6 6 12 12M6 18 18 6" strokeLinecap="round" />

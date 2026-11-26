@@ -1,10 +1,11 @@
+import { hasNumber } from '@/amount';
 import Card from '@/Components/Card';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router } from '@inertiajs/react';
 
 const categoryColorClassNames = {
-    food: 'bg-brand-500',
-    daily: 'bg-pink-400',
+    food: 'bg-brand-400',
+    daily: 'bg-apricot',
     transport: 'bg-amber-400',
     entertainment: 'bg-violet-400',
     other: 'bg-neutral-400',
@@ -165,14 +166,18 @@ export default function Report({ report, showDemo = false, isGuest = false }) {
     }
 
     const comparison = spendingReport?.comparison;
+    const comparisonAmounts = [comparison?.previousAmount, comparison?.currentAmount, comparison?.difference];
+    const hasComparison = comparison && typeof comparison.category === 'string' && comparison.category.trim()
+        && typeof comparison.previousMonth === 'string' && comparison.previousMonth.trim()
+        && comparisonAmounts.every(hasNumber);
 
     return (
         <AuthenticatedLayout>
             <Head title="レポート" />
 
-            <div className="mx-auto max-w-md px-5 pb-8 pt-4 text-neutral-900 dark:text-neutral-100">
+            <div className="mx-auto max-w-2xl px-5 pb-8 pt-4 text-neutral-900 dark:text-neutral-100">
                 <header className="pb-3">
-                    <h1 className="text-2xl font-bold">レポート</h1>
+                    <h1 className="page-heading">レポート</h1>
                     <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
                         {monthLabel ?? '対象月未設定'}
                     </p>
@@ -270,7 +275,7 @@ export default function Report({ report, showDemo = false, isGuest = false }) {
                     )}
                 </Card>
 
-                {comparison && !isGuest && <Card className="mt-4 border-amber-200 bg-amber-50 p-5 dark:border-amber-900 dark:bg-amber-950/30">
+                {hasComparison && monthLabel && !isGuest && <Card className="mt-4 border-amber-200 bg-amber-50 p-5 dark:border-amber-900 dark:bg-amber-950/30">
                     <h2 className="text-base font-bold text-amber-700 dark:text-amber-300">
                         記録から分かること
                     </h2>

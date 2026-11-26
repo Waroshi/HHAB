@@ -25,8 +25,7 @@ export default forwardRef(function TextInput(
             {...props}
             type={type}
             className={
-                'rounded-md border-gray-300 shadow-sm ' +
-                'focus:border-indigo-500 focus:ring-indigo-500 ' +
+                'brand-field ' +
                 'dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 ' +
                 'dark:placeholder-neutral-500 dark:focus:border-brand-400 ' +
                 'dark:focus:ring-brand-400 dark:disabled:bg-neutral-800 ' +

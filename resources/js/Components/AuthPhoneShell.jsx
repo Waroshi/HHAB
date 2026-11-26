@@ -1,80 +1,28 @@
-// resources/js/Components/AuthPhoneShell.jsx
-// Provides a phone-like authentication screen frame.
-// Exists so login and signup share the same visual structure.
-// RELATED FILES: resources/js/Pages/Auth/Login.jsx, resources/js/Pages/Auth/Register.jsx, resources/js/Components/InputError.jsx
+import BrandName from '@/Components/BrandName';
+import SeasonalLandscape from '@/Components/SeasonalLandscape';
+import { Head, Link } from '@inertiajs/react';
 
-import { Link } from '@inertiajs/react';
-
-export default function AuthPhoneShell({
-    title,
-    subtitle,
-    backHref = '/',
-    children,
-    panel = 'light',
-}) {
-    const isLightPanel = panel === 'light';
-
+export default function AuthPhoneShell({ title, instructions, status, footer, homeLink = false, children }) {
     return (
-        <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#459f9b] px-4 py-8">
-            <DecorativeDots />
-
-            <section className="relative z-10 w-full max-w-[23rem] rounded-[2.25rem] border-[7px] border-[#111111] bg-[#eef3d2] p-1 shadow-2xl shadow-[#1f5f5b]/40">
-                <div className="relative min-h-[42rem] overflow-hidden rounded-[1.75rem] bg-white">
-                    <div className="absolute left-1/2 top-3 z-20 h-6 w-24 -translate-x-1/2 rounded-full bg-black" />
-
-                    <div
-                        className={
-                            isLightPanel
-                                ? 'absolute inset-x-0 top-0 h-[15rem] bg-[#eef3d2]'
-                                : 'absolute inset-0 bg-[#a8c97d]'
-                        }
-                    />
-                    <div
-                        className={
-                            isLightPanel
-                                ? 'absolute inset-x-0 top-[13rem] h-24 -skew-y-6 bg-white'
-                                : 'absolute inset-x-0 top-[13rem] h-24 -skew-y-[24deg] bg-[#eef3d2]'
-                        }
-                    />
-
-                    <div className="relative z-10 flex min-h-[42rem] flex-col px-7 pb-10 pt-16">
-                        <Link
-                            href={backHref}
-                            aria-label="Back"
-                            className="mb-8 flex h-9 w-9 items-center justify-center rounded-full text-3xl leading-none text-black transition hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-[#356b35]"
-                        >
-                            <span aria-hidden="true">&#8592;</span>
-                        </Link>
-
-                        <div>
-                            <h1 className="text-2xl font-extrabold text-black">
-                                {title}
-                            </h1>
-                            <p className="mt-3 max-w-[16rem] text-sm leading-5 text-black">
-                                {subtitle}
-                            </p>
-                        </div>
-
-                        <div className="mt-auto">{children}</div>
+        <main className="grid min-h-dvh items-start justify-items-center sm:place-items-center bg-ivory text-ink dark:bg-neutral-950 dark:text-neutral-100 sm:p-6">
+            <div className="grid w-full max-w-4xl overflow-hidden bg-white shadow-sm dark:bg-neutral-900 sm:rounded-3xl sm:border sm:border-sand sm:shadow-xl dark:sm:border-neutral-700 md:grid-cols-[0.95fr_1fr]">
+                <SeasonalLandscape className="min-h-[max(14rem,32svh)] p-6 sm:min-h-60 md:min-h-[31rem] md:p-9">
+                    <div className="absolute left-5 top-4 rounded-xl bg-brand-800 px-3 py-2 text-white md:left-8 md:top-8">
+                        {homeLink ? <Link href="/" aria-label="HHAB トップへ"><BrandName /></Link> : <BrandName />}
                     </div>
+                    <p className="mt-2 font-serif text-2xl font-bold leading-snug tracking-wide text-white md:text-3xl">
+                        季節と暮らす、<br />パーソナル家計簿
+                    </p>
+                </SeasonalLandscape>
+                <div className="self-center px-6 py-7 sm:p-9 md:p-10">
+                    <Head title={title} />
+                    <h1 className="page-heading">{title}</h1>
+                    {instructions && <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{instructions}</p>}
+                    {status && <p role="status" className="mt-4 rounded-lg bg-brand-50 p-3 text-sm text-brand-800 dark:bg-brand-800 dark:text-white">{status}</p>}
+                    <div className="mt-6">{children}</div>
+                    {footer && <div className="mt-6 border-t border-sand pt-4 text-center text-sm dark:border-neutral-700">{footer}</div>}
                 </div>
-            </section>
+            </div>
         </main>
-    );
-}
-
-function DecorativeDots() {
-    return (
-        <>
-            <span className="absolute left-[4%] top-[9%] h-10 w-10 rounded-full bg-[#63bd4e]" />
-            <span className="absolute right-[4%] top-[11%] h-10 w-10 rounded-full bg-[#63bd4e]" />
-            <span className="absolute bottom-[6%] left-[7%] h-28 w-28 rounded-full bg-[#63bd4e]" />
-            <span className="absolute bottom-[7%] right-[6%] h-28 w-28 rounded-full bg-[#63bd4e]" />
-            <span className="absolute left-[13%] top-[47%] h-16 w-16 rounded-full bg-[#63bd4e]" />
-            <span className="absolute right-[10%] top-[50%] h-16 w-16 rounded-full bg-[#63bd4e]" />
-            <span className="absolute left-1/2 top-[25%] h-20 w-20 rounded-full bg-[#63bd4e]" />
-            <span className="absolute bottom-[11%] left-[55%] h-9 w-9 rounded-full bg-[#63bd4e]" />
-            <span className="absolute left-[65%] top-[2%] h-5 w-5 rounded-full bg-[#63bd4e]" />
-        </>
     );
 }

@@ -59,6 +59,8 @@ const PLACEHOLDER_LINE_WIDTHS = [84, 66, 90, 48, 72];
 
 export default function Scan() {
     const { auth } = usePage().props;
+    const hasSaveRoute = route().has('expenses.store');
+    const canSave = hasSaveRoute && Boolean(auth?.user);
     const { data: manualExpense, setData, post, processing, errors: serverErrors, clearErrors } = useForm(createManualExpense());
     const fileInputRef = useRef(null);
     const [previewImageUrl, setPreviewImageUrl] = useState(null);
@@ -77,8 +79,6 @@ export default function Scan() {
             } else {
                 receiptMethodRef.current?.focus({ preventScroll: true });
             }
-        }
-        if (isManualEntry !== previousModeRef.current) {
             window.scrollTo({ top: 0, behavior: 'instant' });
         }
         previousModeRef.current = isManualEntry;
@@ -99,6 +99,10 @@ export default function Scan() {
         if (firstErrorField) {
             setCheckMessage('入力内容を確認してください。まだ保存されていません。');
             event.currentTarget.elements.namedItem(firstErrorField)?.focus();
+            return;
+        }
+        if (!hasSaveRoute) {
+            setCheckMessage('入力内容を確認しました。この環境では支出は保存されません。');
             return;
         }
         if (!auth?.user) {
@@ -144,7 +148,7 @@ export default function Scan() {
     const guideMessage = previewImageUrl ? '画像を確認できました。内容は手入力してください。' : 'レシートを撮影・選択できます';
 
     const inputMethodSwitch = (
-        <div role="group" aria-label="入力方法" className="mt-4 flex gap-1 rounded-[14px] border-0 border-current bg-[#dce3de] p-1 dark:bg-[#35473b]">
+        <div role="group" aria-label="入力方法" className="mt-4 flex gap-1 rounded-[14px] border-0 border-current bg-[#e6dfce] p-1 dark:bg-[#35473b]">
             <button
                 ref={receiptMethodRef}
                 type="button"
@@ -178,7 +182,7 @@ export default function Scan() {
                     type="button"
                     onClick={() => setIsManualEntry(false)}
                     aria-label="レシート画面に戻る"
-                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[#dce3de] dark:border-[#35473b] bg-white dark:bg-[#19201c] text-[#202923] dark:text-[#eef4f0] hover:bg-brand-50 dark:hover:bg-[#24392d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-brand-700 focus-visible:shadow-none focus-visible:border-brand-700 dark:focus-visible:outline-brand-200 dark:focus-visible:border-brand-200"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-sand dark:border-[#35473b] bg-white dark:bg-[#19201c] text-[#202923] dark:text-[#eef4f0] hover:bg-brand-50 dark:hover:bg-[#24392d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-brand-700 focus-visible:shadow-none focus-visible:border-brand-700 dark:focus-visible:outline-brand-200 dark:focus-visible:border-brand-200"
                 >
                     <span aria-hidden="true">
                         <BackIcon size={20} />
@@ -188,7 +192,7 @@ export default function Scan() {
                 <Link
                     href={route('dashboard')}
                     aria-label="戻る"
-                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[#dce3de] dark:border-[#35473b] bg-white dark:bg-[#19201c] text-[#202923] dark:text-[#eef4f0] hover:bg-brand-50 dark:hover:bg-[#24392d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-brand-700 focus-visible:shadow-none focus-visible:border-brand-700 dark:focus-visible:outline-brand-200 dark:focus-visible:border-brand-200"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-sand dark:border-[#35473b] bg-white dark:bg-[#19201c] text-[#202923] dark:text-[#eef4f0] hover:bg-brand-50 dark:hover:bg-[#24392d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-brand-700 focus-visible:shadow-none focus-visible:border-brand-700 dark:focus-visible:outline-brand-200 dark:focus-visible:border-brand-200"
                 >
                     <span aria-hidden="true">
                         <BackIcon size={20} />
@@ -197,15 +201,22 @@ export default function Scan() {
             )}
             <div>
                 <p className="text-[11px] font-semibold tracking-[0.08em] text-[#526158] dark:text-[#b3c0b7]">HHAB / 支出の入力</p>
-                <h1 className="mt-1 text-[22px] font-bold leading-[1.4] tracking-tight">支出を入力</h1>
+                <h1 className="page-heading mt-1">支出を入力</h1>
                 <p className="mt-1.5 text-sm leading-[1.5] text-[#526158] dark:text-[#b3c0b7]">レシート撮影、または手入力で。</p>
             </div>
         </header>
     );
 
     if (isManualEntry) {
+        let entryGuide = '入力内容を確認できます。この環境では支出は保存されません。';
+        if (canSave) {
+            entryGuide = '入力後に「支出を保存」を押してください。';
+        } else if (hasSaveRoute) {
+            entryGuide = '入力を試せます。保存にはログインが必要です。';
+        }
+        const submitLabel = canSave ? '支出を保存' : '入力内容を確認（保存なし）';
         return (
-            <div className="min-h-dvh bg-gray-100 pt-5 pb-[calc(env(safe-area-inset-bottom)+32px)] text-[#202923] dark:text-[#eef4f0] [color-scheme:light] dark:bg-[#0f1411] dark:[color-scheme:dark]">
+            <div className="min-h-dvh bg-ivory pt-5 pb-[calc(env(safe-area-inset-bottom)+32px)] text-[#202923] dark:text-[#eef4f0] [color-scheme:light] dark:bg-[#0f1411] dark:[color-scheme:dark]">
                 <Head title="支出を手入力" />
                 <div className="mx-auto max-w-md px-5 max-[374px]:px-4">
                     {entryHeader}
@@ -214,13 +225,13 @@ export default function Scan() {
                         <aside className="mx-0.5 my-4 flex gap-2.5 text-xs leading-[1.8] text-[#526158] dark:text-[#b3c0b7]">
                             <span aria-hidden="true" className="mt-0.5 inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border border-current font-serif font-bold">i</span>
                             <div>
-                                <p><strong className="font-semibold text-[#202923] dark:text-[#eef4f0]">{auth?.user ? '入力後に「支出を保存」を押してください' : '入力を試せます。保存にはログインが必要です'}</strong></p>
+                                <p><strong className="font-semibold text-[#202923] dark:text-[#eef4f0]">{entryGuide}</strong></p>
                                 <p>保存前の入力は、再読み込み・別画面への移動で消えます。入力方法の切り替えでは保持されます。</p>
                                 {!auth?.user && <p className="mt-2 flex gap-4"><Link className="underline" href={route('login')}>ログイン</Link><Link className="underline" href={route('register')}>新規登録</Link></p>}
                             </div>
                         </aside>
                         {previewImageUrl && <details className="mb-4 text-sm"><summary className="cursor-pointer py-2">選択した画像を見る（画像は保存されません）</summary><img src={previewImageUrl} alt="入力の参考にするレシート" className="mt-2 max-h-80 w-full object-contain" /></details>}
-                        <form noValidate onSubmit={saveManualExpense} className="overflow-hidden rounded-[20px] border border-[#dce3de] dark:border-[#35473b] bg-white dark:bg-[#19201c] shadow-[0_6px_24px_#16352305]">
+                        <form noValidate onSubmit={saveManualExpense} className="overflow-hidden rounded-[20px] border border-sand dark:border-[#35473b] bg-white dark:bg-[#19201c] shadow-[0_6px_24px_#16352305]">
                             <fieldset disabled={processing}>
                             <ExpenseForm
                                 values={manualExpense}
@@ -232,16 +243,15 @@ export default function Scan() {
                                 basicHeading={<h2 className="text-sm font-bold leading-6">支出の基本情報</h2>}
                                 otherHeading={<h2 className="text-sm font-bold leading-6">分類とメモ</h2>}
                             />
-                            <div className="border-t p-4 border-[#dce3de] dark:border-[#35473b]">
+                            <div className="border-t p-4 border-sand dark:border-[#35473b]">
                             <p role="status" className="mb-4 text-[13px] leading-[1.8] empty:m-0 text-[#202923] dark:text-[#eef4f0]">{checkMessage}</p>
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="min-h-12 w-full rounded-[10px] bg-brand-700 text-sm leading-[1.5] font-bold text-white hover:bg-brand-800 dark:bg-brand-200 dark:text-[#19201c] dark:hover:bg-[#c4ecd7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-brand-700 focus-visible:shadow-none focus-visible:border-brand-700 dark:focus-visible:outline-brand-200 dark:focus-visible:border-brand-200"
+                                className="brand-action min-h-12 w-full"
                             >
-                                {processing ? '保存中…' : auth?.user ? '支出を保存' : '入力を試す（保存なし）'}
+                                {processing ? '保存中…' : submitLabel}
                             </button>
-                            <p className="mt-3 text-center text-[11px] leading-[1.7] text-[#526158] dark:text-[#b3c0b7]">{auth?.user ? '保存すると取引一覧へ移動します。' : 'ログインせずに試した入力は保存されません。'}</p>
                             </div>
                             </fieldset>
                         </form>
@@ -252,7 +262,7 @@ export default function Scan() {
     }
 
     return (
-        <div className="min-h-dvh bg-gray-100 pt-5 pb-[calc(env(safe-area-inset-bottom)+32px)] text-[#202923] dark:text-[#eef4f0] [color-scheme:light] dark:bg-[#0f1411] dark:[color-scheme:dark]">
+        <div className="min-h-dvh bg-ivory pt-5 pb-[calc(env(safe-area-inset-bottom)+32px)] text-[#202923] dark:text-[#eef4f0] [color-scheme:light] dark:bg-[#0f1411] dark:[color-scheme:dark]">
             <Head title="レシートを読む" />
             <div className="mx-auto max-w-md px-5 max-[374px]:px-4">
                 {entryHeader}
@@ -327,7 +337,7 @@ export default function Scan() {
                         aria-label="撮影する"
                         disabled={processing}
                         onClick={openCamera}
-                        className="min-h-12 w-full rounded-[10px] bg-brand-700 text-sm leading-[1.5] font-bold text-white hover:bg-brand-800 dark:bg-brand-200 dark:text-[#19201c] dark:hover:bg-[#c4ecd7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-brand-700 focus-visible:shadow-none focus-visible:border-brand-700 dark:focus-visible:outline-brand-200 dark:focus-visible:border-brand-200 flex items-center justify-center gap-2 disabled:opacity-40"
+                        className="brand-action min-h-12 w-full disabled:opacity-40"
                     >
                         <svg
                             aria-hidden="true"
