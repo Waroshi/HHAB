@@ -4,19 +4,19 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { BackIcon } from '../Components/Icons';
 import ExpenseForm, { CATEGORY_OPTIONS, PAYMENT_METHOD_OPTIONS } from '@/Components/ExpenseForm';
 
-function createManualExpense() {
+function createManualExpense(receipt) {
     const today = new Date();
     const year = today.getFullYear();
     const month = String(today.getMonth() + 1).padStart(2, '0');
     const day = String(today.getDate()).padStart(2, '0');
 
     return {
-        storeName: '',
-        purchasedAt: `${year}-${month}-${day}`,
-        totalAmount: '',
-        category: '',
-        paymentMethod: '',
-        memo: '',
+        storeName: receipt?.storeName ?? '',
+        purchasedAt: receipt ? (receipt.purchasedAt ?? '') : `${year}-${month}-${day}`,
+        totalAmount: String(receipt?.totalAmount ?? ''),
+        category: receipt?.category ?? '',
+        paymentMethod: receipt?.paymentMethod ?? '',
+        memo: receipt?.memo ?? '',
     };
 }
 
@@ -57,14 +57,13 @@ const CORNER_GUIDE_CLASSNAMES = [
 // 撮影前のプレースホルダーに描く「レシート風の行」の幅（%）
 const PLACEHOLDER_LINE_WIDTHS = [84, 66, 90, 48, 72];
 
-export default function Scan() {
+export default function Scan({ receipt, startWithManualEntry = false }) {
     const { auth } = usePage().props;
     const hasSaveRoute = route().has('expenses.store');
-    const canSave = hasSaveRoute && Boolean(auth?.user);
-    const { data: manualExpense, setData, post, processing, errors: serverErrors, clearErrors } = useForm(createManualExpense());
+    const { data: manualExpense, setData, transform, post, processing, errors: serverErrors, clearErrors } = useForm(createManualExpense(receipt));
     const fileInputRef = useRef(null);
     const [previewImageUrl, setPreviewImageUrl] = useState(null);
-    const [isManualEntry, setIsManualEntry] = useState(false);
+    const [isManualEntry, setIsManualEntry] = useState(startWithManualEntry);
     const [hasChecked, setHasChecked] = useState(false);
     const [checkMessage, setCheckMessage] = useState('');
     const receiptMethodRef = useRef(null);
@@ -106,9 +105,13 @@ export default function Scan() {
             return;
         }
         if (!auth?.user) {
-            setCheckMessage('入力内容を確認しました。保存にはログインが必要です。まだ保存されていません。');
+            setCheckMessage('支出を保存できませんでした。ログインしてからもう一度お試しください。');
             return;
         }
+        transform((fields) => ({
+            ...fields,
+            totalAmount: String(Number(fields.totalAmount)),
+        }));
         post(route('expenses.store'), {
             preserveScroll: true,
             onError: (receivedErrors) => {
@@ -208,28 +211,22 @@ export default function Scan() {
     );
 
     if (isManualEntry) {
-        let entryGuide = '入力内容を確認できます。この環境では支出は保存されません。';
-        if (canSave) {
-            entryGuide = '入力後に「支出を保存」を押してください。';
-        } else if (hasSaveRoute) {
-            entryGuide = '入力を試せます。保存にはログインが必要です。';
-        }
-        const submitLabel = canSave ? '支出を保存' : '入力内容を確認（保存なし）';
         return (
             <div className="min-h-dvh bg-ivory pt-5 pb-[calc(env(safe-area-inset-bottom)+32px)] text-[#202923] dark:text-[#eef4f0] [color-scheme:light] dark:bg-[#0f1411] dark:[color-scheme:dark]">
                 <Head title="支出を手入力" />
                 <div className="mx-auto max-w-md px-5 max-[374px]:px-4">
                     {entryHeader}
                     {inputMethodSwitch}
-                    <main>
-                        <aside className="mx-0.5 my-4 flex gap-2.5 text-xs leading-[1.8] text-[#526158] dark:text-[#b3c0b7]">
-                            <span aria-hidden="true" className="mt-0.5 inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border border-current font-serif font-bold">i</span>
-                            <div>
-                                <p><strong className="font-semibold text-[#202923] dark:text-[#eef4f0]">{entryGuide}</strong></p>
-                                <p>保存前の入力は、再読み込み・別画面への移動で消えます。入力方法の切り替えでは保持されます。</p>
-                                {!auth?.user && <p className="mt-2 flex gap-4"><Link className="underline" href={route('login')}>ログイン</Link><Link className="underline" href={route('register')}>新規登録</Link></p>}
-                            </div>
-                        </aside>
+                    <main className="mt-4">
+                        {auth?.user && (
+                            <aside className="mx-0.5 mb-4 flex gap-2.5 text-xs leading-[1.8] text-[#526158] dark:text-[#b3c0b7]">
+                                <span aria-hidden="true" className="mt-0.5 inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border border-current font-serif font-bold">i</span>
+                                <div>
+                                    <p><strong className="font-semibold text-[#202923] dark:text-[#eef4f0]">入力後に「支出を保存」を押してください</strong></p>
+                                    <p>保存前の入力は、再読み込み・別画面への移動で消えます。入力方法の切り替えでは保持されます。</p>
+                                </div>
+                            </aside>
+                        )}
                         {previewImageUrl && <details className="mb-4 text-sm"><summary className="cursor-pointer py-2">選択した画像を見る（画像は保存されません）</summary><img src={previewImageUrl} alt="入力の参考にするレシート" className="mt-2 max-h-80 w-full object-contain" /></details>}
                         <form noValidate onSubmit={saveManualExpense} className="overflow-hidden rounded-[20px] border border-sand dark:border-[#35473b] bg-white dark:bg-[#19201c] shadow-[0_6px_24px_#16352305]">
                             <fieldset disabled={processing}>
@@ -250,7 +247,7 @@ export default function Scan() {
                                 disabled={processing}
                                 className="brand-action min-h-12 w-full"
                             >
-                                {processing ? '保存中…' : submitLabel}
+                                {processing ? '保存中…' : '支出を保存'}
                             </button>
                             </div>
                             </fieldset>
@@ -365,7 +362,7 @@ export default function Scan() {
 
                 <aside className="mt-4 py-3 text-[#526158] dark:text-[#b3c0b7]">
                     <p className="text-xs leading-relaxed">
-                        画像の自動解析・保存はまだ使えません。選んだ画像を見ながら、支出を手入力できます。
+                        画像はこの端末でのみ表示されます。店舗名や金額は手入力してください。
                     </p>
                 </aside>
             </main>

@@ -1,65 +1,20 @@
 import {
-    BellIcon,
     ChevronRightIcon,
-    DocumentIcon,
     LogoutIcon,
     PaletteIcon,
-    TagIcon,
     UserIcon,
 } from '@/Components/Icons';
 import { THEME_OPTIONS } from '@/theme';
+import CategorySettings from '@/Components/CategorySettings';
+import ProfileIcon from '@/Components/ProfileIcon';
+import TermsOfUse from '@/Components/TermsOfUse';
 import { Link, usePage } from '@inertiajs/react';
 import { createContext, useContext } from 'react';
 
 // ページとパネルが、レイアウトで一度だけ作ったテーマ状態を共有する。
 export const MenuThemeContext = createContext(null);
 
-function MenuRow({
-    icon: Icon,
-    label,
-    href,
-    disabled = false,
-    disabledLabel = '検討中',
-    onNavigateSuccess,
-    onNavigateStart,
-}) {
-    const rowContent = (
-        <>
-            <span
-                aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-300"
-            >
-                <Icon size={18} />
-            </span>
-            <span className="min-w-0 flex-1 text-left text-sm font-bold">
-                {label}
-            </span>
-            {disabled ? (
-                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-1 text-[10px] font-bold text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
-                    {disabledLabel}
-                </span>
-            ) : (
-                <ChevronRightIcon
-                    aria-hidden="true"
-                    size={18}
-                    className="shrink-0 text-neutral-300 dark:text-neutral-600"
-                />
-            )}
-        </>
-    );
-
-    if (disabled) {
-        return (
-            <button
-                type="button"
-                disabled
-                className="flex min-h-14 w-full cursor-not-allowed items-center gap-3 px-4 py-3.5 opacity-60"
-            >
-                {rowContent}
-            </button>
-        );
-    }
-
+function MenuRow({ icon: Icon, label, href, onNavigateStart, onNavigateSuccess }) {
     return (
         <Link
             href={href}
@@ -67,7 +22,11 @@ function MenuRow({
             onSuccess={onNavigateSuccess}
             className="flex min-h-14 items-center gap-3 px-4 py-3.5 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 active:bg-neutral-100 dark:hover:bg-neutral-800/60 dark:focus-visible:ring-brand-300 dark:active:bg-neutral-800"
         >
-            {rowContent}
+            <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-300">
+                <Icon size={18} />
+            </span>
+            <span className="min-w-0 flex-1 text-left text-sm font-bold">{label}</span>
+            <ChevronRightIcon aria-hidden="true" size={18} className="shrink-0 text-neutral-300 dark:text-neutral-600" />
         </Link>
     );
 }
@@ -78,7 +37,6 @@ export default function MenuContent({ onNavigateSuccess, onNavigateStart }) {
     // Route名だけで認証済みとは判断しない。未定義のURLも生成しない。
     const canOpenProfile = Boolean(user) && route().has('profile.edit');
     const canLogout = Boolean(user) && route().has('logout');
-    const unavailableLabel = user ? '未接続' : 'ログインが必要';
     const userName =
         typeof user?.name === 'string' && user.name.trim()
             ? user.name
@@ -87,7 +45,6 @@ export default function MenuContent({ onNavigateSuccess, onNavigateStart }) {
         typeof user?.email === 'string' && user.email.trim()
             ? user.email
             : user ? 'メール未設定' : 'ログイン後にアカウント情報を表示します';
-    const userInitial = userName.slice(0, 1);
 
     return (
         <>
@@ -99,7 +56,7 @@ export default function MenuContent({ onNavigateSuccess, onNavigateStart }) {
                     aria-hidden="true"
                     className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-lg font-extrabold text-brand-600 dark:bg-brand-800/40 dark:text-brand-300"
                 >
-                    {userInitial}
+                    <ProfileIcon />
                 </span>
                 <div className="min-w-0 flex-1">
                     <p className="truncate font-bold">{userName}</p>
@@ -113,17 +70,18 @@ export default function MenuContent({ onNavigateSuccess, onNavigateStart }) {
                 aria-label="メニュー一覧"
                 className="mt-6 divide-y divide-neutral-200 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900"
             >
-                <MenuRow
-                    icon={UserIcon}
-                    label="プロフィール・アカウント設定"
-                    href={canOpenProfile ? route('profile.edit') : undefined}
-                    disabled={!canOpenProfile}
-                    disabledLabel={unavailableLabel}
-                    onNavigateSuccess={onNavigateSuccess}
-                    onNavigateStart={onNavigateStart}
-                />
-                <MenuRow icon={TagIcon} label="カテゴリ設定" disabled />
-                <MenuRow icon={BellIcon} label="通知設定" disabled />
+                {canOpenProfile && (
+                    <MenuRow icon={UserIcon} label="プロフィール・アカウント設定" href={route('profile.edit')}
+                        onNavigateStart={onNavigateStart} onNavigateSuccess={onNavigateSuccess} />
+                )}
+                {!user && route().has('login') && (
+                    <MenuRow icon={UserIcon} label="ログイン" href={route('login')}
+                        onNavigateStart={onNavigateStart} onNavigateSuccess={onNavigateSuccess} />
+                )}
+                <details>
+                    <summary className="min-h-14 cursor-pointer px-4 py-4 text-sm font-bold">カテゴリ設定</summary>
+                    <CategorySettings key={user?.id ?? 'guest'} />
+                </details>
                 <div className="px-4 py-4">
                     <div className="flex items-center gap-3">
                         <span
@@ -164,10 +122,13 @@ export default function MenuContent({ onNavigateSuccess, onNavigateStart }) {
                         })}
                     </div>
                 </div>
-                <MenuRow icon={DocumentIcon} label="利用規約" disabled />
+                <details>
+                    <summary className="min-h-14 cursor-pointer px-4 py-4 text-sm font-bold">利用規約</summary>
+                    <TermsOfUse />
+                </details>
             </section>
 
-            {canLogout ? (
+            {canLogout && (
                 <Link
                     href={route('logout')}
                     onStart={onNavigateStart}
@@ -181,18 +142,6 @@ export default function MenuContent({ onNavigateSuccess, onNavigateStart }) {
                     </span>
                     <span className="text-sm font-bold">ログアウト</span>
                 </Link>
-            ) : (
-                <button
-                    type="button"
-                    disabled
-                    className="mt-6 flex min-h-14 w-full cursor-not-allowed items-center justify-center gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 text-neutral-500 opacity-60 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400"
-                >
-                    <span aria-hidden="true">
-                        <LogoutIcon size={18} />
-                    </span>
-                    <span className="text-sm font-bold">ログアウト</span>
-                    <span className="text-xs">{unavailableLabel}</span>
-                </button>
             )}
         </>
     );
