@@ -1,3 +1,21 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer components {
+    .brand-action {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-apricot px-5 py-2.5 text-sm font-bold text-ink shadow-sm transition-colors hover:bg-[#ffb673] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-wait disabled:opacity-60 dark:focus-visible:outline-brand-200;
+    }
+
+    .brand-field {
+        @apply min-h-11 rounded-xl border-[#827d70] bg-white px-3 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-brand-700 aria-[invalid=true]:border-red-700 dark:border-neutral-500 dark:bg-neutral-900 dark:text-neutral-100 dark:focus:border-brand-300 dark:focus:ring-brand-300 dark:aria-[invalid=true]:border-red-400;
+    }
+
+    .brand-link {
+        @apply rounded-sm font-semibold text-brand-700 underline decoration-1 underline-offset-4 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-brand-200 dark:hover:text-white;
+    }
+
+    .page-heading {
+        @apply font-serif text-2xl font-bold tracking-wide text-brand-800 dark:text-brand-200 sm:text-3xl;
+    }
+}

@@ -8,9 +8,7 @@ export default function Card({
 }) {
     return (
         <Element
-            className={`bg-white dark:bg-neutral-900 rounded-2xl
-                        shadow-[0_1px_3px_rgba(0,0,0,0.06)] dark:shadow-none
-                        dark:border dark:border-neutral-800 ${className}`}
+            className={`rounded-2xl border border-sand bg-white shadow-[0_4px_20px_rgba(44,52,38,0.05)] dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-none ${className}`}
             {...props}
         >
             {children}

@@ -5,12 +5,14 @@ import {
     HomeIcon,
     ListIcon,
 } from '@/Components/Icons';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { dashboardTransactionsUrl, monthlySpendingUrl, transactionView } from '@/monthlySpending';
 
 const navItems = [
     {
         label: 'ホーム',
         routeName: 'dashboard',
+        view: 'home',
         active: 'dashboard',
         icon: HomeIcon,
     },
@@ -30,12 +32,14 @@ const navItems = [
     {
         label: 'カレンダー',
         routeName: 'calendar.index',
+        view: 'calendar',
         active: 'calendar.*',
         icon: CalendarIcon,
     },
     {
         label: 'レポート',
         routeName: 'reports.index',
+        view: 'report',
         active: 'reports.*',
         icon: ChartIcon,
     },
@@ -50,6 +54,11 @@ const GRID_COLUMN_CLASS_NAMES = {
 };
 
 export default function BottomNavBar() {
+    const { props, url } = usePage();
+    const query = new URLSearchParams(url.split('?')[1]);
+    const personalView = route().current('transactions.index')
+        ? transactionView(query.get('view'), props.filters) : null;
+    const currentView = props.auth?.user || personalView === 'home' ? personalView : null;
     const visibleNavItems = navItems.filter((item) =>
         route().has(item.routeName),
     );
@@ -70,14 +79,18 @@ export default function BottomNavBar() {
                 className={`mx-auto grid max-w-md ${gridColumnClassName}`}
             >
                 {visibleNavItems.map((item) => {
-                    const isActive = route().current(item.active);
+                    const isActive = currentView ? item.view === currentView : route().current(item.active);
+                    let href = route(item.routeName);
+                    if (props.auth?.user && item.view) {
+                        href = item.view === 'home' ? dashboardTransactionsUrl() : monthlySpendingUrl(item.view);
+                    }
                     const Icon = item.icon;
 
                     if (item.isCenter) {
                         return (
                             <Link
                                 key={item.label}
-                                href={route(item.routeName)}
+                                href={href}
                                 aria-current={isActive ? 'page' : undefined}
                                 className={[
                                     'group relative flex min-h-16 min-w-0 flex-col items-center justify-end px-0.5 pb-2 text-[10px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:focus-visible:ring-brand-300 sm:text-xs',
@@ -89,10 +102,10 @@ export default function BottomNavBar() {
                                 <span
                                     aria-hidden="true"
                                     className={[
-                                        'absolute -top-5 flex size-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-md ring-4 transition-colors group-hover:bg-brand-700 group-active:bg-brand-800 dark:bg-brand-500 dark:group-hover:bg-brand-400 dark:group-active:bg-brand-600',
+                                        'absolute -top-5 flex size-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-md ring-4 ring-white transition-colors group-hover:bg-brand-700 group-active:bg-brand-800 dark:bg-brand-500 dark:ring-neutral-900 dark:group-hover:bg-brand-400 dark:group-active:bg-brand-600',
                                         isActive
-                                            ? 'ring-brand-50 dark:ring-brand-800'
-                                            : 'ring-white dark:ring-neutral-900',
+                                            ? 'ring-brand-100 dark:ring-brand-800'
+                                            : '',
                                     ].join(' ')}
                                 >
                                     <Icon size={24} />
@@ -107,7 +120,7 @@ export default function BottomNavBar() {
                     return (
                         <Link
                             key={item.label}
-                            href={route(item.routeName)}
+                            href={href}
                             aria-current={isActive ? 'page' : undefined}
                             className={[
                                 'flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[10px] font-medium transition-colors hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:hover:bg-neutral-800 dark:focus-visible:bg-neutral-800 dark:focus-visible:ring-brand-300 sm:text-xs',

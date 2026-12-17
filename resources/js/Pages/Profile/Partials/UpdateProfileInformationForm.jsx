@@ -32,13 +32,13 @@ export default function UpdateProfileInformation({
                 </h2>
 
                 <p className="mt-1 text-sm text-gray-600 dark:text-neutral-400">
-                    氏名とメールアドレスを変更できます。
+                    ユーザー名とメールアドレスを変更できます。
                 </p>
             </header>
 
             <form onSubmit={submit} className="mt-6 space-y-6">
                 <div>
-                    <InputLabel htmlFor="name" value="氏名" />
+                    <InputLabel htmlFor="name" value="ユーザー名" />
 
                     <TextInput
                         id="name"

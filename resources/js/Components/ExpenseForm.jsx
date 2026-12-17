@@ -1,7 +1,8 @@
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
+import { CATEGORY_OPTIONS, useCategoryNames } from '@/accountPreferences';
 
-export const CATEGORY_OPTIONS = ['食費', '日用品', '交通費', '娯楽', 'その他'];
+export { CATEGORY_OPTIONS };
 export const PAYMENT_METHOD_OPTIONS = [
     '現金',
     'クレジットカード',
@@ -19,6 +20,7 @@ export default function ExpenseForm({
     isManual = false,
     errors = {},
 }) {
+    const { names } = useCategoryNames();
     // 共通入力部品の既定色を、手入力時だけ上書きする。
     const manualInputClass = 'block w-full min-w-0 !rounded-[10px] border !border-[#7c8981] !bg-white !text-[#202923] !shadow-none dark:!border-[#83978b] dark:!bg-[#19201c] dark:!text-[#eef4f0] placeholder:text-[13px] placeholder:font-normal placeholder:!text-[#526158] placeholder:opacity-100 dark:placeholder:!text-[#b3c0b7] aria-[invalid=true]:!border-red-700 dark:aria-[invalid=true]:!border-red-300 focus:outline focus:outline-2 focus:outline-offset-[3px] focus:outline-brand-700 focus:!ring-0 focus:!border-brand-700 dark:focus:outline-brand-200 dark:focus:!border-brand-200 mt-2 min-h-11 text-base';
     const manualAmountClass = 'block w-full min-w-0 !rounded-[10px] border !border-[#7c8981] !bg-brand-50 !text-brand-700 !shadow-none dark:!border-[#83978b] dark:!bg-[#24392d] dark:!text-brand-200 placeholder:text-[28px] placeholder:font-bold placeholder:!text-brand-700 placeholder:opacity-100 dark:placeholder:!text-brand-200 aria-[invalid=true]:!border-red-700 dark:aria-[invalid=true]:!border-red-300 focus:outline focus:outline-2 focus:outline-offset-[3px] focus:outline-brand-700 focus:!ring-0 focus:!border-brand-700 dark:focus:outline-brand-200 dark:focus:!border-brand-200 mt-0 min-h-[60px] pl-[38px] text-[28px] leading-7 font-bold tabular-nums tracking-tight';
@@ -157,7 +159,7 @@ export default function ExpenseForm({
                             {isManual && <option value="">選択してください</option>}
                             {CATEGORY_OPTIONS.map((category) => (
                                 <option key={category} value={category}>
-                                    {category}
+                                    {names[category]}
                                 </option>
                             ))}
                         </select>

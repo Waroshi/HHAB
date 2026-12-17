@@ -1,17 +1,20 @@
+import { hasNumber } from '@/amount';
 // 日ごとの支出を色の濃淡で示し、選択した日の金額を表示する。
 import Card from '@/Components/Card';
+import MonthlySpendingEntry from '@/Components/MonthlySpendingEntry';
+import { monthlySpendingUrl } from '@/monthlySpending';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 
 const WEEKDAY_HEADERS = [
-    { label: '日', colorClassName: 'text-red-400 dark:text-red-300' },
+    { label: '日', colorClassName: 'text-red-700 dark:text-red-300' },
     { label: '月', colorClassName: '' },
     { label: '火', colorClassName: '' },
     { label: '水', colorClassName: '' },
     { label: '木', colorClassName: '' },
     { label: '金', colorClassName: '' },
-    { label: '土', colorClassName: 'text-blue-400 dark:text-blue-300' },
+    { label: '土', colorClassName: 'text-blue-700 dark:text-blue-300' },
 ];
 
 // ヒートマップ凡例に使う濃淡クラス（薄い→濃い）
@@ -59,13 +62,18 @@ function buildCalendarCells(year, month) {
     return calendarCells;
 }
 
-export default function Calendar({
+export default function Calendar() {
+    return <MonthlySpendingEntry view="calendar" />;
+}
+
+export function CalendarView({
     year = new Date().getFullYear(),
     month = new Date().getMonth() + 1, // 1〜12
     dailySpending,
     dailyTransactions,
-    monthlyTotal = 0,
-    recordCount = 0,
+    monthlyTotal,
+    recordCount,
+    highSpendingDayCount,
     isGuest = false,
 }) {
     // 表示中の月が今月であれば、今日の日付を初期選択にする
@@ -80,15 +88,14 @@ export default function Calendar({
 
     const [selectedDay, setSelectedDay] = useState(initialSelectedDay);
     useEffect(() => setSelectedDay(initialSelectedDay), [year, month]);
-    const isDisconnected = dailySpending == null;
+    const hasDailySpending = dailySpending != null && typeof dailySpending === 'object'
+        && (!Array.isArray(dailySpending) || dailySpending.length === 0);
+    const isDisconnected = !hasDailySpending;
     const selectedRecords = dailyTransactions?.[selectedDay] ?? [];
     const monthValue = `${year}-${String(month).padStart(2, '0')}`;
-    const safeDailySpending =
-        dailySpending &&
-        typeof dailySpending === 'object' &&
-        !Array.isArray(dailySpending)
-            ? dailySpending
-            : {};
+    const { url } = usePage();
+    const requestedMonth = new URLSearchParams(url.split('?')[1]).get('month');
+    const safeDailySpending = hasDailySpending ? dailySpending : {};
 
     const calendarCells = useMemo(() => {
         return buildCalendarCells(year, month);
@@ -109,7 +116,7 @@ export default function Calendar({
 
             <div className="mx-auto max-w-lg px-4 pb-8 pt-6 text-neutral-900 dark:text-neutral-100 sm:px-6">
                 <header>
-                    <h1 className="text-2xl font-extrabold tracking-tight dark:text-neutral-50">
+                    <h1 className="page-heading">
                         カレンダー
                     </h1>
                     <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
@@ -118,9 +125,12 @@ export default function Calendar({
                 </header>
                 <label className="mt-4 block text-sm">表示する月
                     <input type="month" value={monthValue} min="1900-01" max="9998-12" onChange={(event) => {
-                        if (event.target.value) router.get(route('calendar.index'), { month: event.target.value }, { preserveScroll: true });
+                        if (event.target.value) router.visit(monthlySpendingUrl('calendar', event.target.value), { preserveScroll: true });
                     }} className="mt-1 block min-h-11 w-full rounded-lg border-neutral-400 bg-white text-sm dark:border-neutral-600 dark:bg-neutral-900 dark:[color-scheme:dark]" />
                 </label>
+                {requestedMonth && requestedMonth !== monthValue && (
+                    <p role="status" className="mt-2 text-sm">指定月のデータが届いていないため、{year}年{month}月を表示しています。</p>
+                )}
                 {isGuest && <p className="mt-3 text-sm"><Link href={route('login')} className="underline">ログイン</Link>すると、自分の記録を日付ごとに見返せます。</p>}
                 {isDisconnected && <p role="status" className="mt-3 text-sm">日別データを受け取れていません。</p>}
 
@@ -147,7 +157,7 @@ export default function Calendar({
                                     'dark:text-neutral-50 sm:text-2xl',
                                 ].join(' ')}
                             >
-                                {isDisconnected || isGuest ? '—' : `¥${monthlyTotal.toLocaleString()}`}
+                                {isDisconnected || isGuest || !hasNumber(monthlyTotal) ? '—' : `¥${Number(monthlyTotal).toLocaleString('ja-JP')}`}
                             </p>
                         </div>
                     </div>
@@ -158,11 +168,14 @@ export default function Calendar({
                             'dark:border-neutral-800',
                         ].join(' ')}
                     >
-                        <p className="font-bold text-brand-600 dark:text-brand-300">
-                            {isDisconnected || isGuest ? '記録の表示待ち' : `${recordCount}件の記録`}
-                        </p>
+                        {!isDisconnected && !isGuest && (
+                            <p className="font-bold text-brand-600 dark:text-brand-300">
+                                {hasNumber(recordCount) && `${recordCount}件の記録`}
+                                {!hasNumber(recordCount) && hasNumber(highSpendingDayCount) && `支出があった日：${highSpendingDayCount}日`}
+                            </p>
+                        )}
                         <p className="text-neutral-400 dark:text-neutral-400">
-                            日付を押すと明細を表示
+                            {dailyTransactions == null ? '日付を押すと支出合計を表示' : '日付を押すと明細を表示'}
                         </p>
                     </div>
                 </Card>
@@ -176,7 +189,7 @@ export default function Calendar({
                 >
                     <div
                         className={[
-                            'grid grid-cols-7 bg-neutral-50 py-2.5 text-center',
+                            'grid grid-cols-7 bg-ivory py-2.5 text-center',
                             'text-xs font-bold text-neutral-500',
                             'dark:bg-neutral-950 dark:text-neutral-300',
                         ].join(' ')}
@@ -252,10 +265,10 @@ export default function Calendar({
                                 ].join(' ');
                             } else if (isSunday) {
                                 dayNumberClassName =
-                                    'text-red-500 dark:text-red-300';
+                                    'text-red-700 dark:text-red-300';
                             } else if (isSaturday) {
                                 dayNumberClassName =
-                                    'text-blue-500 dark:text-blue-300';
+                                    'text-blue-700 dark:text-blue-300';
                             }
 
                             return (
@@ -363,8 +376,7 @@ export default function Calendar({
                             )}
                         </div>
                     )}
-                    {!isGuest && !isDisconnected && selectedDay !== null && (
-                        dailyTransactions == null ? <p className="mt-3 text-sm">日別合計のみ届いています。明細は未接続です。</p> :
+                    {!isGuest && !isDisconnected && selectedDay !== null && dailyTransactions != null && (
                         <ul aria-label="選択日の支出明細" className="mt-3 divide-y divide-neutral-200 dark:divide-neutral-700">
                             {selectedRecords.map((record) => <li key={record.id} className="flex items-start justify-between gap-3 py-3 text-sm">
                                 <div className="min-w-0"><p className="text-xs text-neutral-600 dark:text-neutral-400">{record.date}</p><p className="break-words font-medium">{record.title}</p></div>

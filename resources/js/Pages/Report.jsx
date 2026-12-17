@@ -1,25 +1,17 @@
+import { hasNumber } from '@/amount';
 import Card from '@/Components/Card';
+import MonthlySpendingEntry from '@/Components/MonthlySpendingEntry';
+import { monthlySpendingUrl } from '@/monthlySpending';
+import { useCategoryNames } from '@/accountPreferences';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 
 const categoryColorClassNames = {
-    food: 'bg-brand-500',
-    daily: 'bg-pink-400',
+    food: 'bg-brand-400',
+    daily: 'bg-apricot',
     transport: 'bg-amber-400',
     entertainment: 'bg-violet-400',
     other: 'bg-neutral-400',
-};
-
-// showDemo: true が明示され、report が未指定のときだけ使う確認用データ。
-const demoReport = {
-    month: '2026年5月',
-    categories: [
-        { key: 'food', name: '食費', amount: 4000 },
-        { key: 'daily', name: '日用品', amount: 2000 },
-        { key: 'transport', name: '交通費', amount: 2000 },
-        { key: 'entertainment', name: '娯楽', amount: 1000 },
-        { key: 'other', name: 'その他', amount: 1000 },
-    ],
 };
 
 // 追加カテゴリも、配列の順番ではなく変わらないkeyから色を決める。
@@ -131,14 +123,21 @@ function buildSpendingRectangles(categories, x = 0, y = 0, width = 100, height =
 }
 
 // Inertia props: report = { month: '2026-05', categories: [{ key, name, amount }], comparison? }
-// report未指定/nullは未接続。categories: []は受信済み0件。showDemoは明示的なデモ専用。
-export default function Report({ report, showDemo = false, isGuest = false }) {
-    const isDemo = report === undefined && showDemo === true;
-    const spendingReport = isDemo ? demoReport : report;
-    const isDisconnected = spendingReport == null;
-    const monthLabel = formatReportMonth(spendingReport?.month);
-    const hasValidDataShape = monthLabel !== null && Array.isArray(spendingReport?.categories);
-    const categories = collectPositiveSpending(spendingReport?.categories);
+// categories が空なら、その月に支出がなかったことを表す。
+export default function Report({ report }) {
+    const { auth } = usePage().props;
+    if (auth?.user && report) return <ReportView report={report} />;
+    return <MonthlySpendingEntry view="report" />;
+}
+
+export function ReportView({ report, isGuest = false }) {
+    const { names } = useCategoryNames();
+    const isDisconnected = report == null;
+    const monthLabel = formatReportMonth(report?.month);
+    const hasValidDataShape = monthLabel !== null && Array.isArray(report?.categories);
+    const categories = collectPositiveSpending(report?.categories).map((category) => ({
+        ...category, name: names[category.name] ?? category.name,
+    }));
     const totalSpending = categories.reduce((sum, category) => sum + category.amount, 0);
     const hasValidTotal = Number.isFinite(totalSpending) && totalSpending <= Number.MAX_SAFE_INTEGER;
     const rectangles = hasValidDataShape && hasValidTotal
@@ -156,48 +155,44 @@ export default function Report({ report, showDemo = false, isGuest = false }) {
     }
 
     let spendingDescription = 'この月に記録した支出の内訳です。未記録の支出は含みません。';
-    if (isDemo) {
-        spendingDescription = 'デモ表示：支出内訳は2026年5月の確認用データです';
-    } else if (isDisconnected) {
-        spendingDescription = '支出内訳は未接続です。対象月とカテゴリ別の支出データを受け取ると表示します。';
+    if (isDisconnected) {
+        spendingDescription = '支出内訳を表示できません。取引一覧で記録を確認できます。';
     } else if (isGuest) {
         spendingDescription = 'ログインすると、自分が記録した支出の内訳を確認できます。';
     }
 
-    const comparison = spendingReport?.comparison;
+    const comparison = report?.comparison;
+    const comparisonAmounts = [comparison?.previousAmount, comparison?.currentAmount, comparison?.difference];
+    const hasComparison = comparison && typeof comparison.category === 'string' && comparison.category.trim()
+        && typeof comparison.previousMonth === 'string' && comparison.previousMonth.trim()
+        && comparisonAmounts.every(hasNumber);
 
     return (
         <AuthenticatedLayout>
             <Head title="レポート" />
 
-            <div className="mx-auto max-w-md px-5 pb-8 pt-4 text-neutral-900 dark:text-neutral-100">
+            <div className="mx-auto max-w-2xl px-5 pb-8 pt-4 text-neutral-900 dark:text-neutral-100">
                 <header className="pb-3">
                     <h1 className="text-2xl font-bold">レポート</h1>
-                    <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                        {monthLabel ?? '対象月未設定'}
-                    </p>
+                    {monthLabel && <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{monthLabel}</p>}
                 </header>
-                {!isDemo && /^\d{4}-\d{2}$/.test(report?.month ?? '') && <label className="mb-4 block text-sm">表示する月
+                {/^\d{4}-\d{2}$/.test(report?.month ?? '') && <label className="mb-4 block text-sm">表示する月
                     <input type="month" value={report.month} min="1900-01" max="9998-12" onChange={(event) => {
-                        if (event.target.value) router.get(route('reports.index'), { month: event.target.value }, { preserveScroll: true });
+                        if (event.target.value) router.visit(monthlySpendingUrl('report', event.target.value), { preserveScroll: true });
                     }} className="mt-1 block min-h-11 w-full rounded-lg border-neutral-400 bg-white text-sm dark:border-neutral-600 dark:bg-neutral-900 dark:[color-scheme:dark]" />
                 </label>}
 
                 <p className="mb-4 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800/60 dark:text-neutral-300">
                     {spendingDescription}
+                    {isDisconnected && !isGuest && <Link href={route('transactions.index')} className="ml-2 underline">取引一覧を見る</Link>}
                     {isGuest && <Link href={route('login')} className="ml-2 underline">ログイン</Link>}
                 </p>
 
-                <Card className="p-5">
+                {!isDisconnected && <Card className="p-5">
                     <h2 className="text-base font-bold">
                         {monthLabel ? `${monthLabel}の支出内訳` : '支出内訳'}
                     </h2>
 
-                    {spendingDisplayState === 'disconnected' && (
-                        <p className="mt-4 text-sm text-neutral-600 dark:text-neutral-300">
-                            支出データはまだ接続されていません
-                        </p>
-                    )}
                     {spendingDisplayState === 'invalid' && (
                         <p role="status" className="mt-4 text-sm text-neutral-600 dark:text-neutral-300">
                             対象月・カテゴリ別金額のデータ形式、または金額の上限を確認してください
@@ -268,13 +263,13 @@ export default function Report({ report, showDemo = false, isGuest = false }) {
                             {isGuest ? 'ログイン前のため、内訳は表示していません。' : 'この月の支出の記録はありません。'}
                         </p>
                     )}
-                </Card>
+                </Card>}
 
-                {comparison && !isGuest && <Card className="mt-4 border-amber-200 bg-amber-50 p-5 dark:border-amber-900 dark:bg-amber-950/30">
+                {hasComparison && monthLabel && !isGuest && <Card className="mt-4 border-amber-200 bg-amber-50 p-5 dark:border-amber-900 dark:bg-amber-950/30">
                     <h2 className="text-base font-bold text-amber-700 dark:text-amber-300">
                         記録から分かること
                     </h2>
-                    <p className="mt-3 text-sm leading-relaxed">{monthLabel}の「{comparison.category}」の記録額は、{comparison.previousMonth}より¥{Number(comparison.difference).toLocaleString('ja-JP')}多くなっています。</p>
+                    <p className="mt-3 text-sm leading-relaxed">{monthLabel}の「{names[comparison.category] ?? comparison.category}」の記録額は、{comparison.previousMonth}より¥{Number(comparison.difference).toLocaleString('ja-JP')}多くなっています。</p>
                     <p className="mt-2 text-xs tabular-nums">前月 ¥{Number(comparison.previousAmount).toLocaleString('ja-JP')} → 対象月 ¥{Number(comparison.currentAmount).toLocaleString('ja-JP')}</p>
                     <p className="mt-3 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">両月に記録された分だけの比較です。記録漏れや件数の違いも影響するため、節約の成果や満足度を示すものではありません。</p>
                 </Card>}
